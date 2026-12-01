@@ -110,6 +110,26 @@ services:
     networks:
       - tourismania_network
 
+  telegram-subscription-bot:
+    profiles:
+      - telegram-subscription
+    image: ${TELEGRAM_SUBSCRIPTION_IMAGE:-telegram-bot:local}
+    build:
+      context: ${TELEGRAM_BOT_PATH:-../telegram-bot}
+      dockerfile: Dockerfile
+    env_file:
+      - path: ./services/telegram-subscription-bot/envs/.env
+        required: false
+    environment:
+      BOT_MODE: subscription
+      BOT_PROXY_URL: http://xray:3128
+    restart: unless-stopped
+    depends_on:
+      - postgres
+      - xray
+    networks:
+      - tourismania_network
+
   # akhq - web для kafka
   kafka-ui:
     image: tchiotludo/akhq:latest
