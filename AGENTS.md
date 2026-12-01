@@ -23,6 +23,10 @@ Host nginx (80/443, SSL termination)
 │  telegram-bot          (Python 3.12, polling)       │
 │    └── via HTTPS_PROXY ──► xray:3128               │
 │                                                     │
+│  telegram-subscription-bot (Go, polling)            │
+│    ├── через HTTP-прокси ──► xray:3128             │
+│    └── PostgreSQL, отдельная БД и роль              │
+│                                                     │
 │  xray                  (Xray-core VLESS+Reality)    │
 │    ├── :1080  SOCKS5 inbound                        │
 │    └── :3128  HTTP proxy inbound                    │

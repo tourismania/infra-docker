@@ -56,6 +56,7 @@ infra-docker/
 | `kafka`     | `apache/kafka:4.1.0`                   | —                        | KRaft-режим (без Zookeeper); порты 9092/9093 внутри сети |
 | `kafka-ui`  | `tchiotludo/akhq:latest`               | —                        | Веб-интерфейс Kafka (AKHQ); базовая аутентификация |
 | `telegram-bot`       | build из `./services/telegram-bot/`          | —                        | Telegram-бот (опросник для подбора туров); polling-режим; watchdog на `job_queue` проверяет свежесть последнего `getUpdates` напрямую (см. issue #22) — перезапускает процесс, если поллинг завис |
+| `telegram-subscription-bot` | `telegram-bot`, сборка из `$TELEGRAM_BOT_PATH` | — | Профиль `telegram-subscription`, отдельный токен и БД, доступ к Telegram через Xray |
 | `xray`      | `ghcr.io/xtls/xray-core:latest`        | —                        | VLESS+Reality прокси-клиент; HTTP `:3128`, SOCKS5 `:1080` внутри сети; используется telegram-bot |
 
 ---
@@ -99,6 +100,7 @@ infra-docker/
 |---------------------------------|------------|
 | `.env`                          | Основные переменные окружения стека; копируй из `.env.example` |
 | `services/api/envs/.env`        | Переменные Go API |
+| `services/telegram-subscription-bot/envs/.env` | Токен, чаты, ссылки и доступ к БД Go-бота подписки |
 | `services/xray/config.json`     | Конфиг Xray-клиента с реальными ключами сервера; скопировать из `config.json.example` |
 | `services/nginx/ssl/`           | SSL-сертификаты |
 
