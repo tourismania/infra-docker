@@ -63,6 +63,7 @@ kafka-ui → kafka:9092 (read-only UI)
 | nginx static IP | `$SUBNET_NGINX_IP` (must be set in `.env`) |
 | Docker network subnet | `$SUBNET` (default `192.168.100.0/24`) |
 | xray HTTP proxy | `xray:3128` (internal only) |
+| Go-бот подписки build target | `ENV=local` / `ENV=production`, при пустом значении `production` |
 | telegram-bot proxy toggle | `XRAY_HTTP_PROXY` in `.env` (empty = disabled) |
 
 ## Non-obvious Constraints

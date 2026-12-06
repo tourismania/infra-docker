@@ -56,17 +56,19 @@ infra-docker/
 | `kafka`     | `apache/kafka:4.1.0`                   | —                        | KRaft-режим (без Zookeeper); порты 9092/9093 внутри сети |
 | `kafka-ui`  | `tchiotludo/akhq:latest`               | —                        | Веб-интерфейс Kafka (AKHQ); базовая аутентификация |
 | `telegram-bot`       | build из `./services/telegram-bot/`          | —                        | Telegram-бот (опросник для подбора туров); polling-режим; watchdog на `job_queue` проверяет свежесть последнего `getUpdates` напрямую (см. issue #22) — перезапускает процесс, если поллинг завис |
-| `telegram-subscription-bot` | `telegram-bot`, сборка из `$TELEGRAM_BOT_PATH` | — | Профиль `telegram-subscription`, отдельный токен и БД, доступ к Telegram через Xray |
+| `telegram-subscription-bot` | `telegram-bot`, сборка из `$TELEGRAM_BOT_PATH` | — | Стадия `local` или `production` из ENV, отдельный токен и БД, доступ к Telegram через Xray |
 | `xray`      | `ghcr.io/xtls/xray-core:latest`        | —                        | VLESS+Reality прокси-клиент; HTTP `:3128`, SOCKS5 `:1080` внутри сети; используется telegram-bot |
 
 ---
 
 ## Environment Selection
 
-Переменная `ENV` в `.env` определяет, какие nginx-конфиги загружаются:
+Переменная `ENV` в `.env` определяет nginx-конфигурацию и build target Go-бота подписки:
 
 - `local` → `services/nginx/conf.d/local/` — маршрутизация по `.localhost`-хостнеймам
 - `production` → `services/nginx/conf.d/production/` — маршрутизация по доменам (`tourismania.ru`)
+
+У `telegram-subscription-bot` build.target равен `ENV`, при пустом значении используется `production`. В `local` доступны Makefile и CLI golang-migrate. Запуск миграций — `docker compose exec telegram-subscription-bot make migrate-up` или одноразовый `docker compose run --rm --no-deps --entrypoint make telegram-subscription-bot migrate-up` перед запуском бота. При смене ENV пересобирай образ. Подробные команды приведены в README.
 
 ### Nginx Routing — local
 
