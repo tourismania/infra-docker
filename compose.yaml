@@ -114,6 +114,7 @@ services:
     build:
       context: ${TELEGRAM_BOT_PATH:-./../telegram-bot}
       dockerfile: Dockerfile
+      target: ${ENV:-production}
     env_file:
       - path: ./services/telegram-subscription-bot/envs/.env
         required: false

@@ -114,21 +114,59 @@ XRAY_HTTP_PROXY=                   # отключить
 
 ## Telegram-бот подписки
 
-Сервис `telegram-subscription-bot` включается профилем `telegram-subscription`. Сборка использует общий образ `telegram-bot` и запускает его с `BOT_MODE=subscription`. Исходники приватного репозитория должны быть доступны по пути `TELEGRAM_BOT_PATH` из корневого `.env`. Для отката задавайте каждой версии собственный тег через `TELEGRAM_SUBSCRIPTION_IMAGE`. [Репозиторий бота](https://github.com/tourismania/telegram-bot)
+Сервис `telegram-subscription-bot` собирается из репозитория Go-бота по пути `TELEGRAM_BOT_PATH` из корневого `.env` и запускается с `BOT_MODE=subscription`. Исходники должны содержать Docker-стадии `local` и `production`. [Репозиторий бота](https://github.com/tourismania/telegram-bot) · [PR бота №2](https://github.com/tourismania/telegram-bot/pull/2)
 
-1. Для каждого окружения выдайте отдельный токен бота, подготовьте закрытый служебный чат, канал и страницу оплаты. Добавьте бота в служебный чат с правом отправки сообщений и вложений. Для проверки вступления используйте приглашение тестового канала.
-2. Скопируйте `services/telegram-subscription-bot/envs/.env.example` в `services/telegram-subscription-bot/envs/.env` и заполните настройки этого окружения. Права на файл ограничьте учётной записью оператора. Адрес Xray задаётся в Compose.
-3. Создайте отдельную базу и роль `telegram_bot` по инструкции в README бота. Примените SQL-миграции в порядке возрастания номеров до запуска сервиса.
-4. Проверьте конфигурацию и запустите сервис. Ключ `--quiet` скрывает итоговую конфигурацию с подставленными секретами.
+Переменная `ENV` выбирает nginx-конфигурацию и Docker-стадию бота:
+
+| ENV | Стадия бота | Содержимое |
+| --- | --- | --- |
+| `local` | `local` | Бот, SQL-пары, Makefile и CLI golang-migrate. |
+| `production` | `production` | Бот и SQL-пары. Миграции применяются отдельным CLI. |
+
+При пустом или отсутствующем `ENV` стадия бота — `production`.
+
+1. Для каждого окружения выдайте отдельный токен бота, подготовьте служебную группу, канал и страницу оплаты. Добавьте бота в группу с правом отправки сообщений, фото и документов.
+2. Скопируйте `services/telegram-subscription-bot/envs/.env.example` в `services/telegram-subscription-bot/envs/.env` и заполните настройки. `BOT_REVIEW_CHAT_ID` задаёт группу, необязательный `BOT_REVIEW_THREAD_ID` — её топик. Адрес Xray задаётся в Compose.
+3. Создайте отдельную базу и роль `telegram_bot` по README бота. Для local укажите `ENV=local` в корневом `.env`.
+4. Проверьте конфигурацию, соберите образ и примените миграции до запуска. PostgreSQL должен быть доступен по `BOT_DATABASE_URL`. `config --quiet` скрывает итоговую конфигурацию с подставленными секретами.
 
 ```sh
-docker compose --profile telegram-subscription config --quiet
-docker compose up -d --build telegram-subscription-bot
+docker compose config --quiet
+docker compose build telegram-subscription-bot
+docker compose up -d postgres xray
+docker compose run --rm --no-deps --entrypoint make telegram-subscription-bot migrate-up
+docker compose up -d --no-build telegram-subscription-bot
 docker compose logs --tail 50 telegram-subscription-bot
 ```
 
-Перед подтверждением заявки в служебном чате проверьте сумму, статус и идентификатор операции в кабинете платёжного провайдера. После подтверждения бот отправит приглашение, после отклонения попросит прислать новый скриншот. Срок доступа, возвраты и отзыв приглашений ведёт команда.
+### Миграции в работающем local-контейнере
 
-При событии `xray_unavailable` проверьте состояние Xray и его журналы: `docker compose ps xray` и `docker compose logs --tail 50 xray`. Событие повторяется каждые пять минут, пока прокси недоступен. Ответы Telegram, например `401` или `429`, диагностируются отдельно по коду. Оба бота используют Xray, поэтому проверку с его остановкой проводите в изолированном тестовом стеке.
+```sh
+docker compose exec telegram-subscription-bot make migrate-up
+docker compose exec telegram-subscription-bot make migrate-version
+```
 
-Для отката остановите сервис командой `docker compose stop telegram-subscription-bot`. Чтобы вернуть совместимый образ, укажите его прежний тег и выполните `docker compose up -d --no-build --pull never telegram-subscription-bot`. Сохраните базу и очередь доставки.
+Команды используют `BOT_DATABASE_URL` из окружения контейнера. Для отката одного шага на одноразовой тестовой базе используйте `docker compose exec telegram-subscription-bot make migrate-down`.
+
+### Сборка production
+
+В корневом `.env` задайте `ENV=production` и выполните:
+
+```sh
+docker compose config --quiet
+docker compose build telegram-subscription-bot
+```
+
+Перед запуском примените миграции через CLI golang-migrate с PostgreSQL-драйвером, используя `migrations/postgres` той же версии исходников и подключение к базе окружения. Затем запустите готовый образ:
+
+```sh
+docker compose up -d --no-build telegram-subscription-bot
+```
+
+### Проверка и откат
+
+Перед подтверждением заявки в служебном чате сверьте сумму, статус и идентификатор операции у платёжного провайдера. После подтверждения бот рассчитает срок и отправит дату окончания с кнопкой вступления в канал. После отклонения предложит прислать новый чек. Возвраты и отзыв доступа ведёт команда.
+
+При `xray_unavailable` проверьте `docker compose ps xray` и `docker compose logs --tail 50 xray`. Оба бота используют Xray, поэтому проверку с его остановкой проводите в изолированном тестовом стеке.
+
+Для отката остановите сервис командой `docker compose stop telegram-subscription-bot`, верните исходники бота к совместимой версии и пересоберите сервис с нужной стадией. Сохраните базу и очередь доставки.
