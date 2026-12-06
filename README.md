@@ -139,30 +139,6 @@ docker compose up -d --no-build telegram-subscription-bot
 docker compose logs --tail 50 telegram-subscription-bot
 ```
 
-### Миграции в работающем local-контейнере
-
-```sh
-docker compose exec telegram-subscription-bot make migrate-up
-docker compose exec telegram-subscription-bot make migrate-version
-```
-
-Команды используют `BOT_DATABASE_URL` из окружения контейнера. Для отката одного шага на одноразовой тестовой базе используйте `docker compose exec telegram-subscription-bot make migrate-down`.
-
-### Сборка production
-
-В корневом `.env` задайте `ENV=production` и выполните:
-
-```sh
-docker compose config --quiet
-docker compose build telegram-subscription-bot
-```
-
-Перед запуском примените миграции через CLI golang-migrate с PostgreSQL-драйвером, используя `migrations/postgres` той же версии исходников и подключение к базе окружения. Затем запустите готовый образ:
-
-```sh
-docker compose up -d --no-build telegram-subscription-bot
-```
-
 ### Проверка и откат
 
 Перед подтверждением заявки в служебном чате сверьте сумму, статус и идентификатор операции у платёжного провайдера. После подтверждения бот рассчитает срок и отправит дату окончания с кнопкой вступления в канал. После отклонения предложит прислать новый чек. Возвраты и отзыв доступа ведёт команда.
