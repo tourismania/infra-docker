@@ -111,11 +111,8 @@ services:
       - tourismania_network
 
   telegram-subscription-bot:
-    profiles:
-      - telegram-subscription
-    image: ${TELEGRAM_SUBSCRIPTION_IMAGE:-telegram-bot:local}
     build:
-      context: ${TELEGRAM_BOT_PATH:-../telegram-bot}
+      context: ${TELEGRAM_BOT_PATH:-./../telegram-bot}
       dockerfile: Dockerfile
     env_file:
       - path: ./services/telegram-subscription-bot/envs/.env
