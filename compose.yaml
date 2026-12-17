@@ -112,6 +112,7 @@ services:
       - tourismania_network
 
   telegram-subscription-bot:
+    profiles: ["manual"]
     build:
       context: ${TELEGRAM_BOT_PATH:-./../telegram-bot}
       dockerfile: Dockerfile
