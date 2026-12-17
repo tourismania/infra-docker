@@ -34,6 +34,24 @@ if not ADMIN_CHAT_ID:
     logger.critical("ADMIN_CHAT_ID is not set")
     sys.exit(1)
 
+
+def _read_admin_thread_id() -> int | None:
+    value = os.getenv("TELEGRAM_BOT_ADMIN_THREAD_ID", "").strip()
+    if not value:
+        return None
+    try:
+        if value.isdecimal():
+            thread_id = int(value)
+            if thread_id > 0:
+                return thread_id
+    except ValueError:
+        pass
+    logger.critical("TELEGRAM_BOT_ADMIN_THREAD_ID must be a positive integer")
+    sys.exit(1)
+
+
+ADMIN_THREAD_ID = _read_admin_thread_id()
+
 (
     WELCOME,
     PARTICIPANTS, WHO_TRAVELS,
@@ -1023,9 +1041,16 @@ async def discuss_format_cb(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
 
     try:
-        await context.bot.send_message(chat_id=ADMIN_CHAT_ID, text=summary)
+        await context.bot.send_message(
+            chat_id=ADMIN_CHAT_ID,
+            text=summary,
+            message_thread_id=ADMIN_THREAD_ID,
+        )
     except Exception as e:
-        logger.error(f"Ошибка отправки администратору: {e}")
+        logger.error(
+            "Ошибка отправки администратору (chat_id=%s, message_thread_id=%s): %s",
+            ADMIN_CHAT_ID, ADMIN_THREAD_ID, type(e).__name__,
+        )
 
     return ConversationHandler.END
 

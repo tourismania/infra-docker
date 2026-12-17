@@ -41,7 +41,7 @@ Host nginx (80/443, SSL termination)
 User sends /start
   → telegram-bot polls api.telegram.org (via xray if XRAY_HTTP_PROXY set)
   → ConversationHandler walks 32-step questionnaire
-  → on completion: send_message(ADMIN_CHAT_ID, summary)
+  → on completion: send_message(ADMIN_CHAT_ID, summary, message_thread_id=ADMIN_THREAD_ID)
 ```
 
 ### Web request (production)
@@ -65,10 +65,13 @@ kafka-ui → kafka:9092 (read-only UI)
 | xray HTTP proxy | `xray:3128` (internal only) |
 | Go-бот подписки build target | `ENV=local` / `ENV=production`, при пустом значении `production` |
 | telegram-bot proxy toggle | `XRAY_HTTP_PROXY` in `.env` (empty = disabled) |
+| Топик для результатов анкеты | `TELEGRAM_BOT_ADMIN_THREAD_ID` в корневом `.env` целевого окружения |
 
 ## Non-obvious Constraints
 
 - `xray/config.json` is gitignored — must be created manually on each server from `config.json.example` before `docker compose up`.
 - `depends_on: xray` in telegram-bot uses the default `service_started` condition (not `service_healthy`) — there is a brief window at cold start where the proxy port may not yet be bound.
-- `telegram-bot` env vars (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_ADMIN_CHAT_ID`) come from the root `.env`, not from a service-local `envs/` dir (unlike `api`).
+- `telegram-bot` получает `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_ADMIN_CHAT_ID` и `TELEGRAM_BOT_ADMIN_THREAD_ID` из корневого `.env` целевого окружения.
+- `TELEGRAM_BOT_ADMIN_THREAD_ID` принимает положительный целочисленный ID топика административного чата. Пустое или отсутствующее значение сохраняет отправку без топика. При неверном значении процесс завершает запуск с кодом `1` и именем настройки в журнале. Ошибка доставки логируется с ID чата, ID топика и типом ошибки без текста анкеты. Отправка выполняется один раз.
+- Настройка прав, пересоздание только `telegram-bot`, проверка доставки и откат описаны в [разделе Telegram Bot](README.md#telegram-bot). Откат с возвратом к отправке без топика согласовывается с оператором.
 - Hotel photos (`hotel_*.jpg`) must be placed manually in `services/telegram-bot/` on the server — they are not committed and not baked into the image on build (they are read at runtime from the mounted directory).
